@@ -1,0 +1,1298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🕵️‍♂️ HR Mail OSINT Finder</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap');
+
+    :root {
+      --bg-primary: #0a0d14;
+      --bg-secondary: #0f131c;
+      --bg-card: #151a24;
+      --bg-terminal: #07090e;
+      --border-color: rgba(255, 255, 255, 0.08);
+      --text-main: #f1f5f9;
+      --text-muted: #64748b;
+      --accent-purple: #8b5cf6;
+      --accent-blue: #3b82f6;
+      --accent-gradient: linear-gradient(135deg, #8b5cf6 0%, #3b82f6 100%);
+      --success: #10b981;
+      --success-glow: rgba(16, 185, 129, 0.15);
+      --warning: #f59e0b;
+      --warning-glow: rgba(245, 158, 11, 0.15);
+      --danger: #ef4444;
+      --danger-glow: rgba(239, 68, 68, 0.15);
+      --font-outfit: 'Outfit', sans-serif;
+      --font-inter: 'Inter', sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      font-family: var(--font-inter);
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    /* Scrollbars */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--bg-primary);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--bg-card);
+      border-radius: 4px;
+      border: 1px solid var(--border-color);
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--accent-purple);
+    }
+
+    /* Layout */
+    .app-container {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    header {
+      background: rgba(15, 19, 28, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-color);
+      padding: 15px 30px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .logo-container {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-emoji {
+      font-size: 28px;
+      filter: drop-shadow(0 0 8px rgba(139, 92, 246, 0.5));
+    }
+
+    .logo-text h1 {
+      font-family: var(--font-outfit);
+      font-size: 20px;
+      font-weight: 700;
+      background: var(--accent-gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: 0.5px;
+    }
+
+    .logo-text p {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .tabs-nav {
+      display: flex;
+      gap: 8px;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      padding: 8px 16px;
+      font-family: var(--font-outfit);
+      font-size: 14px;
+      font-weight: 500;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .tab-btn.active {
+      color: var(--text-main);
+      background: rgba(139, 92, 246, 0.1);
+      border-color: rgba(139, 92, 246, 0.25);
+    }
+
+    /* Main Content */
+    main {
+      flex: 1;
+      padding: 30px;
+      max-width: 1600px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .tab-content {
+      display: none;
+      animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Cards */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+      backdrop-filter: blur(8px);
+    }
+
+    .card-title {
+      font-family: var(--font-outfit);
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 20px;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-left: 3px solid var(--accent-purple);
+      padding-left: 10px;
+    }
+
+    /* Domain Scanner Tab Layout */
+    .scanner-grid {
+      display: grid;
+      grid-template-columns: 350px 1fr;
+      gap: 24px;
+    }
+
+    @media (max-width: 1024px) {
+      .scanner-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Sidebar controls */
+    .control-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .form-group label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .form-group input {
+      background: var(--bg-primary);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 10px 14px;
+      color: var(--text-main);
+      font-family: var(--font-inter);
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .form-group input:focus {
+      border-color: var(--accent-purple);
+    }
+
+    /* Checkbox options */
+    .options-group {
+      margin-top: 10px;
+    }
+
+    .options-group h4 {
+      font-size: 12px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 12px;
+    }
+
+    .checkbox-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    .checkbox-item input {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent-purple);
+      cursor: pointer;
+    }
+
+    /* Actions */
+    .action-buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 15px;
+    }
+
+    .btn {
+      font-family: var(--font-outfit);
+      font-size: 14px;
+      font-weight: 600;
+      padding: 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      outline: none;
+      text-align: center;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      background: var(--accent-gradient);
+      color: white;
+      border: none;
+      box-shadow: 0 4px 15px rgba(139, 92, 246, 0.3);
+    }
+
+    .btn-primary:hover {
+      box-shadow: 0 4px 20px rgba(139, 92, 246, 0.5);
+      transform: translateY(-1px);
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.1);
+      color: var(--danger);
+      border: 1px solid rgba(239, 68, 68, 0.2);
+    }
+
+    .btn-danger:hover {
+      background: rgba(239, 68, 68, 0.2);
+    }
+
+    /* Dashboard Main Area */
+    .dashboard-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    /* Widgets Grid */
+    .widgets-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 16px;
+    }
+
+    .widget-card {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: transform 0.2s;
+    }
+
+    .widget-card:hover {
+      transform: translateY(-2px);
+    }
+
+    .widget-value {
+      font-family: var(--font-outfit);
+      font-size: 24px;
+      font-weight: 700;
+    }
+
+    .widget-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* Custom widget accent colors */
+    .w-total .widget-value { color: var(--text-main); }
+    .w-valid .widget-value { color: var(--success); text-shadow: 0 0 10px var(--success-glow); }
+    .w-catch .widget-value { color: var(--warning); text-shadow: 0 0 10px var(--warning-glow); }
+    .w-invalid .widget-value { color: var(--danger); text-shadow: 0 0 10px var(--danger-glow); }
+    .w-grav .widget-value { color: var(--accent-blue); text-shadow: 0 0 10px rgba(59, 130, 246, 0.2); }
+
+    /* Progress bar */
+    .progress-container {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .progress-bar-bg {
+      background: var(--bg-primary);
+      height: 8px;
+      border-radius: 4px;
+      overflow: hidden;
+      border: 1px solid var(--border-color);
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent-gradient);
+      border-radius: 4px;
+      transition: width 0.4s ease;
+    }
+
+    /* Terminal Console */
+    .terminal-container {
+      background: var(--bg-terminal);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 16px;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #38bdf8; /* light blue console text */
+      height: 200px;
+      overflow-y: auto;
+      box-shadow: inset 0 2px 8px rgba(0,0,0,0.8);
+      position: relative;
+    }
+
+    .terminal-line {
+      margin-bottom: 4px;
+      white-space: pre-wrap;
+    }
+
+    .terminal-line.error { color: var(--danger); }
+    .terminal-line.success { color: var(--success); }
+    .terminal-line.warning { color: var(--warning); }
+    .terminal-line.info { color: var(--accent-purple); }
+
+    /* Results Table */
+    .results-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+
+    .search-box {
+      background: var(--bg-primary);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 8px 14px;
+      color: var(--text-main);
+      font-size: 13px;
+      outline: none;
+      width: 250px;
+    }
+
+    .search-box:focus {
+      border-color: var(--accent-purple);
+    }
+
+    .table-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn-export {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 500;
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+
+    .btn-export:hover {
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .table-container {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 13px;
+    }
+
+    th {
+      background: rgba(255,255,255,0.01);
+      color: var(--text-muted);
+      font-weight: 600;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border-color);
+      font-family: var(--font-outfit);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    td {
+      padding: 14px 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+      vertical-align: middle;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr:hover td {
+      background: rgba(255, 255, 255, 0.01);
+    }
+
+    .email-cell {
+      font-weight: 500;
+      color: var(--text-main);
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+    }
+
+    .badge-type {
+      background: rgba(139, 92, 246, 0.1);
+      color: var(--accent-purple);
+      border: 1px solid rgba(139, 92, 246, 0.15);
+    }
+
+    .badge-source {
+      background: rgba(59, 130, 246, 0.1);
+      color: var(--accent-blue);
+      border: 1px solid rgba(59, 130, 246, 0.15);
+    }
+
+    .status-valid {
+      background: rgba(16, 185, 129, 0.1);
+      color: var(--success);
+      border: 1px solid rgba(16, 185, 129, 0.15);
+    }
+
+    .status-catch {
+      background: rgba(245, 158, 11, 0.1);
+      color: var(--warning);
+      border: 1px solid rgba(245, 158, 11, 0.15);
+    }
+
+    .status-invalid {
+      background: rgba(239, 68, 68, 0.1);
+      color: var(--danger);
+      border: 1px solid rgba(239, 68, 68, 0.15);
+    }
+
+    .status-unknown {
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text-muted);
+      border: 1px solid var(--border-color);
+    }
+
+    .confidence-bar-container {
+      width: 100%;
+      max-width: 100px;
+      height: 6px;
+      background: var(--bg-primary);
+      border-radius: 3px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .confidence-bar {
+      height: 100%;
+      border-radius: 3px;
+    }
+
+    .conf-high { background: var(--success); }
+    .conf-med { background: var(--warning); }
+    .conf-low { background: var(--danger); }
+
+    .action-icon {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 4px;
+      border-radius: 4px;
+      transition: all 0.2s;
+    }
+
+    .action-icon:hover {
+      color: var(--text-main);
+      background: rgba(255,255,255,0.05);
+    }
+
+    /* Permutation Sandbox Layout */
+    .sandbox-container {
+      max-width: 900px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .sandbox-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    @media (max-width: 768px) {
+      .sandbox-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Specs Tab Layout */
+    .specs-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 24px;
+    }
+
+    .spec-card {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .spec-card h3 {
+      font-family: var(--font-outfit);
+      font-size: 18px;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .spec-card p {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+
+    .spec-badge {
+      align-self: flex-start;
+      margin-top: auto;
+    }
+
+    /* Footer */
+    footer {
+      padding: 20px 30px;
+      border-top: 1px solid var(--border-color);
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-muted);
+      background: var(--bg-secondary);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    <!-- Header -->
+    <header>
+      <div class="logo-container">
+        <span class="logo-emoji">🕵️‍♂️</span>
+        <div class="logo-text">
+          <h1>HR MAIL OSINT FINDER</h1>
+          <p>Open-Source Intel Recruiter Email Reconnaissance</p>
+        </div>
+      </div>
+
+      <div class="tabs-nav">
+        <button class="tab-btn active" onclick="switchTab('tab-scanner')">Domain Scanner</button>
+        <button class="tab-btn" onclick="switchTab('tab-sandbox')">Permutator Sandbox</button>
+        <button class="tab-btn" onclick="switchTab('tab-specs')">OSINT Specifications</button>
+      </div>
+    </header>
+
+    <!-- Main -->
+    <main>
+      <!-- Domain Scanner Tab -->
+      <div id="tab-scanner" class="tab-content active">
+        <div class="scanner-grid">
+          <!-- Control Panel -->
+          <div class="control-panel">
+            <div class="card">
+              <h2 class="card-title">🔍 Scan Target</h2>
+              
+              <div style="display: flex; flex-direction: column; gap: 15px;">
+                <div class="form-group">
+                  <label for="input-domain">Target Domain *</label>
+                  <input type="text" id="input-domain" placeholder="example.com" value="google.com">
+                </div>
+                
+                <div class="form-group">
+                  <label for="input-org">Company Name (Optional)</label>
+                  <input type="text" id="input-org" placeholder="Example Corp" value="Google">
+                </div>
+
+                <div class="options-group">
+                  <h4>Scan Strategies</h4>
+                  <label class="checkbox-item">
+                    <input type="checkbox" id="chk-scrape" checked>
+                    Scrape Search Engines
+                  </label>
+                  <label class="checkbox-item">
+                    <input type="checkbox" id="chk-perms" checked>
+                    Guess Staff Permutations
+                  </label>
+                  <label class="checkbox-item">
+                    <input type="checkbox" id="chk-smtp" checked>
+                    SMTP Port 25 Ping
+                  </label>
+                  <label class="checkbox-item">
+                    <input type="checkbox" id="chk-gravatar" checked>
+                    Gravatar Footprint Match
+                  </label>
+                </div>
+
+                <div class="form-group" style="margin-top: 5px;">
+                  <label for="input-max-perms">Max Permutations</label>
+                  <input type="number" id="input-max-perms" value="50" min="1" max="200" style="padding: 6px 10px;">
+                </div>
+
+                <div class="action-buttons">
+                  <button class="btn btn-primary" id="btn-start" onclick="startScan()">
+                    🚀 Launch Recon
+                  </button>
+                  <button class="btn btn-danger" id="btn-stop" onclick="stopScan()" disabled>
+                    🛑 Terminate Scan
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Main Dashboard Panel -->
+          <div class="dashboard-panel">
+            <!-- Widgets Stats -->
+            <div class="widgets-grid">
+              <div class="widget-card w-total">
+                <span class="widget-value" id="stat-total">0</span>
+                <span class="widget-label">Total Probed</span>
+              </div>
+              <div class="widget-card w-valid">
+                <span class="widget-value" id="stat-valid">0</span>
+                <span class="widget-label">Verified Valid</span>
+              </div>
+              <div class="widget-card w-catch">
+                <span class="widget-value" id="stat-catch">0</span>
+                <span class="widget-label">Catch-All</span>
+              </div>
+              <div class="widget-card w-invalid">
+                <span class="widget-value" id="stat-invalid">0</span>
+                <span class="widget-label">Rejected</span>
+              </div>
+              <div class="widget-card w-grav">
+                <span class="widget-value" id="stat-grav">0</span>
+                <span class="widget-label">Gravatar Profiles</span>
+              </div>
+            </div>
+
+            <!-- Progress bar -->
+            <div class="card" style="padding: 16px;">
+              <div class="progress-container">
+                <div class="progress-header">
+                  <span id="scan-status-text">Scanner Status: Idle</span>
+                  <span id="progress-percent">0%</span>
+                </div>
+                <div class="progress-bar-bg">
+                  <div class="progress-bar-fill" id="progress-bar"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Terminal console logs -->
+            <div class="card" style="padding: 16px;">
+              <h3 class="card-title" style="margin-bottom: 12px; font-size: 14px;">💻 OSINT Output Logs</h3>
+              <div class="terminal-container" id="terminal-log">
+                <div class="terminal-line info">[+] Ready. Enter a target domain and click 'Launch Recon'.</div>
+              </div>
+            </div>
+
+            <!-- Table of results -->
+            <div class="card">
+              <div class="results-header">
+                <h3 class="card-title" style="margin-bottom: 0; border: none; padding-left: 0;">📋 Scraped & Verified Emails</h3>
+                <div class="table-actions">
+                  <input type="text" class="search-box" id="search-results" placeholder="Filter emails..." oninput="filterTable()">
+                  <button class="btn-export" onclick="exportData('csv')">CSV</button>
+                  <button class="btn-export" onclick="exportData('json')">JSON</button>
+                </div>
+              </div>
+
+              <div class="table-container">
+                <table id="results-table">
+                  <thead>
+                    <tr>
+                      <th>Email Address</th>
+                      <th>Type</th>
+                      <th>Source Method</th>
+                      <th>SMTP Port 25</th>
+                      <th>Gravatar</th>
+                      <th>Confidence</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="results-tbody">
+                    <tr>
+                      <td colspan="7" style="text-align: center; color: var(--text-muted); padding: 25px;">No emails found. Run a scan to fetch data.</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Permutator Sandbox Tab -->
+      <div id="tab-sandbox" class="tab-content">
+        <div class="sandbox-container">
+          <div class="card">
+            <h2 class="card-title">🧪 Custom Name Permutator & Tester</h2>
+            <p style="font-size: 13.5px; color: var(--text-muted); margin-bottom: 20px; line-height: 1.5;">
+              Discover an employee's exact email address conventions by testing common permutations. 
+              The tool checks if the target server rejects individual addresses and flags any matching Gravatar footprints.
+            </p>
+
+            <div class="sandbox-grid">
+              <div class="form-group">
+                <label for="sb-first">First Name *</label>
+                <input type="text" id="sb-first" placeholder="Jane">
+              </div>
+              <div class="form-group">
+                <label for="sb-last">Last Name *</label>
+                <input type="text" id="sb-last" placeholder="Doe">
+              </div>
+              <div class="form-group">
+                <label for="sb-domain">Domain *</label>
+                <input type="text" id="sb-domain" placeholder="example.com">
+              </div>
+            </div>
+
+            <button class="btn btn-primary" onclick="runSandboxTest()" style="margin-top: 20px; width: 100%;" id="btn-sandbox-test">
+              Verify Permutations
+            </button>
+          </div>
+
+          <!-- Sandbox Results -->
+          <div class="card" id="sandbox-results-card" style="display: none;">
+            <h3 class="card-title">Results</h3>
+            <div class="table-container">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Email Address Tested</th>
+                    <th>SMTP Deliverability</th>
+                    <th>Gravatar Profile</th>
+                    <th>Confidence</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="sandbox-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- OSINT Specs Tab -->
+      <div id="tab-specs" class="tab-content">
+        <div class="specs-grid">
+          <div class="card spec-card">
+            <h3>⚡ MX DNS Resolver</h3>
+            <p>
+              Queries the DNS records of the target domain for Mail Exchanger (MX) properties. 
+              If MX records are not resolved, the domain cannot receive mail, and SMTP verification is impossible.
+            </p>
+            <span class="badge badge-source spec-badge">Recon Stage 1</span>
+          </div>
+
+          <div class="card spec-card">
+            <h3>🔒 SMTP VRFY & RCPT Check</h3>
+            <p>
+              Connects to the MX mail server on port 25 and initiates a session handshake. 
+              It tests targets by requesting deliverability checks (RCPT TO) without sending any email. 
+              Useful for checking validity but can be throttled or blocked by firewalls.
+            </p>
+            <span class="badge badge-type spec-badge">Recon Stage 2</span>
+          </div>
+
+          <div class="card spec-card">
+            <h3>🌐 Catch-All Verification</h3>
+            <p>
+              Checks if the target server accepts all email addresses (i.e. wildcard addresses). 
+              Our system runs an initial test with a randomized name. If the mail server claims it exists, 
+              the domain is flagged as "Catch-all", and SMTP results are marked accordingly.
+            </p>
+            <span class="badge badge-source spec-badge">Protection layer</span>
+          </div>
+
+          <div class="card spec-card">
+            <h3>🎨 Gravatar OSINT Footprint</h3>
+            <p>
+              Performs an MD5 hash of the email and queries Gravatar's profile endpoint. 
+              A success response provides 100% confirmation that the user exists and has set up a profile on any WordPress/Gravatar-powered platform. 
+              Crucially works even if port 25 is blocked.
+            </p>
+            <span class="badge badge-type spec-badge">Profile Footprinting</span>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <footer>
+      <p>HR Mail OSINT Finder • Designed for ethical penetration testing and security research.</p>
+    </footer>
+  </div>
+
+  <script>
+    let scanInterval = null;
+    let fullLogs = [];
+    let discoveredEmails = [];
+
+    // Tab Switching
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      
+      document.getElementById(tabId).classList.add('active');
+      
+      // Highlight correct button
+      const buttons = document.querySelectorAll('.tab-btn');
+      if (tabId === 'tab-scanner') buttons[0].classList.add('active');
+      if (tabId === 'tab-sandbox') buttons[1].classList.add('active');
+      if (tabId === 'tab-specs') buttons[2].classList.add('active');
+    }
+
+    // Launch Scan
+    async function startScan() {
+      const domain = document.getElementById('input-domain').value.trim();
+      const org = document.getElementById('input-org').value.trim();
+      const scrape = document.getElementById('chk-scrape').checked;
+      const perms = document.getElementById('chk-perms').checked;
+      const smtp = document.getElementById('chk-smtp').checked;
+      const gravatar = document.getElementById('chk-gravatar').checked;
+      const maxPerms = parseInt(document.getElementById('input-max-perms').value) || 50;
+
+      if (!domain) {
+        alert("Please enter a target domain name.");
+        return;
+      }
+
+      // Reset UI state
+      document.getElementById('btn-start').disabled = true;
+      document.getElementById('btn-stop').disabled = false;
+      document.getElementById('terminal-log').innerHTML = '<div class="terminal-line info">[+] Dispatching background thread scan...</div>';
+      
+      try {
+        const response = await fetch('/api/start', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            domain: domain,
+            org_name: org,
+            scrape: scrape,
+            permutations: perms,
+            verify_smtp: smtp,
+            verify_gravatar: gravatar,
+            max_permutations: maxPerms
+          })
+        });
+
+        const data = await response.json();
+        if (data.error) {
+          addLogLine(data.error, 'error');
+          resetScanUI();
+          return;
+        }
+
+        addLogLine(`[+] Scan job started for domain: ${domain}`, 'success');
+        
+        // Start polling status
+        if (scanInterval) clearInterval(scanInterval);
+        scanInterval = setInterval(pollScanStatus, 1000);
+      } catch (err) {
+        addLogLine(`[-] Connection error: ${err.message}`, 'error');
+        resetScanUI();
+      }
+    }
+
+    // Terminate Scan
+    async function stopScan() {
+      try {
+        const response = await fetch('/api/stop', { method: 'POST' });
+        const data = await response.json();
+        addLogLine(`[+] Stop signal sent. status: ${data.status}`, 'warning');
+      } catch (err) {
+        addLogLine(`[-] Error stopping scan: ${err.message}`, 'error');
+      }
+    }
+
+    // Poll Status
+    async function pollScanStatus() {
+      try {
+        const response = await fetch('/api/status');
+        const data = await response.json();
+
+        if (data.status === 'Idle') {
+          clearInterval(scanInterval);
+          resetScanUI();
+          return;
+        }
+
+        // Update progress bar
+        document.getElementById('progress-bar').style.width = `${data.progress}%`;
+        document.getElementById('progress-percent').innerText = `${data.progress}%`;
+        document.getElementById('scan-status-text').innerText = `Scanner Status: ${data.status} (Target: ${data.domain})`;
+
+        // Update Stats
+        document.getElementById('stat-total').innerText = data.stats.total_checked;
+        document.getElementById('stat-valid').innerText = data.stats.valid;
+        document.getElementById('stat-catch').innerText = data.stats.catch_all;
+        document.getElementById('stat-invalid').innerText = data.stats.invalid;
+        document.getElementById('stat-grav').innerText = data.stats.gravatar;
+
+        // Update Logs console
+        updateTerminalLogs(data.logs);
+
+        // Update Results Table
+        discoveredEmails = data.results;
+        renderResultsTable(data.results);
+
+        if (data.status === 'Finished') {
+          clearInterval(scanInterval);
+          resetScanUI();
+          addLogLine("[+] Scan complete. Thread exited.", 'success');
+        }
+      } catch (err) {
+        console.error("Polling error:", err);
+      }
+    }
+
+    // Reset UI State
+    function resetScanUI() {
+      document.getElementById('btn-start').disabled = false;
+      document.getElementById('btn-stop').disabled = true;
+      document.getElementById('scan-status-text').innerText = 'Scanner Status: Idle';
+    }
+
+    // Log display
+    function addLogLine(message, type = 'info') {
+      const console = document.getElementById('terminal-log');
+      const line = document.createElement('div');
+      line.className = `terminal-line ${type}`;
+      line.innerText = message;
+      console.appendChild(line);
+      console.scrollTop = console.scrollHeight;
+    }
+
+    function updateTerminalLogs(logs) {
+      if (logs.length === fullLogs.length) return;
+      
+      const console = document.getElementById('terminal-log');
+      console.innerHTML = '';
+      
+      logs.forEach(line => {
+        const div = document.createElement('div');
+        div.className = 'terminal-line';
+        if (line.includes('❌') || line.includes('⚠️')) div.className += ' error';
+        else if (line.includes('✨') || line.includes('✅') || line.includes('🎉')) div.className += ' success';
+        else if (line.includes('🛑')) div.className += ' warning';
+        else if (line.includes('Step')) div.className += ' info';
+        
+        div.innerText = line;
+        console.appendChild(div);
+      });
+      
+      fullLogs = logs;
+      console.scrollTop = console.scrollHeight;
+    }
+
+    // Render results
+    function renderResultsTable(results) {
+      const tbody = document.getElementById('results-tbody');
+      tbody.innerHTML = '';
+
+      if (results.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: var(--text-muted); padding: 25px;">No emails found. Run a scan to fetch data.</td></tr>';
+        return;
+      }
+
+      results.forEach(r => {
+        const tr = document.createElement('tr');
+        
+        // Email
+        const tdEmail = document.createElement('td');
+        tdEmail.className = 'email-cell';
+        tdEmail.innerText = r.email;
+        tr.appendChild(tdEmail);
+
+        // Type
+        const tdType = document.createElement('td');
+        tdType.innerHTML = `<span class="badge badge-type">${r.type}</span>`;
+        tr.appendChild(tdType);
+
+        // Source
+        const tdSource = document.createElement('td');
+        tdSource.innerHTML = `<span class="badge badge-source">${r.source}</span>`;
+        tr.appendChild(tdSource);
+
+        // SMTP
+        const tdSmtp = document.createElement('td');
+        let smtpClass = 'status-unknown';
+        if (r.smtp === 'Valid') smtpClass = 'status-valid';
+        else if (r.smtp === 'Catch-all Detected') smtpClass = 'status-catch';
+        else if (r.smtp === 'Invalid') smtpClass = 'status-invalid';
+        tdSmtp.innerHTML = `<span class="badge ${smtpClass}">${r.smtp}</span>`;
+        tr.appendChild(tdSmtp);
+
+        // Gravatar
+        const tdGrav = document.createElement('td');
+        let gravClass = 'status-unknown';
+        if (r.gravatar === 'Found') gravClass = 'status-valid';
+        tdGrav.innerHTML = `<span class="badge ${gravClass}">${r.gravatar}</span>`;
+        tr.appendChild(tdGrav);
+
+        // Confidence
+        const tdConf = document.createElement('td');
+        let confClass = 'conf-low';
+        if (r.confidence >= 90) confClass = 'conf-high';
+        else if (r.confidence >= 50) confClass = 'conf-med';
+
+        tdConf.innerHTML = `
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <div class="confidence-bar-container">
+              <div class="confidence-bar ${confClass}" style="width: ${r.confidence}%"></div>
+            </div>
+            <span style="font-size: 11px; font-weight: 600;">${r.confidence}%</span>
+          </div>
+        `;
+        tr.appendChild(tdConf);
+
+        // Action
+        const tdAction = document.createElement('td');
+        tdAction.innerHTML = `
+          <button class="action-icon" onclick="copyToClipboard('${r.email}')" title="Copy email">
+            📋 Copy
+          </button>
+        `;
+        tr.appendChild(tdAction);
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Filter Table
+    function filterTable() {
+      const query = document.getElementById('search-results').value.toLowerCase();
+      const filtered = discoveredEmails.filter(r => 
+        r.email.toLowerCase().includes(query) || 
+        r.type.toLowerCase().includes(query) || 
+        r.source.toLowerCase().includes(query)
+      );
+      renderResultsTable(filtered);
+    }
+
+    // Export Data
+    function exportData(format) {
+      if (discoveredEmails.length === 0) {
+        alert("No results to export.");
+        return;
+      }
+
+      if (format === 'json') {
+        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(discoveredEmails, null, 2));
+        const dlAnchorElem = document.createElement('a');
+        dlAnchorElem.setAttribute("href", dataStr);
+        dlAnchorElem.setAttribute("download", `hr_osint_results.json`);
+        dlAnchorElem.click();
+      } else {
+        // CSV
+        let csvContent = "data:text/csv;charset=utf-8,";
+        csvContent += "Email,Type,Source,DNS,SMTP,Gravatar,Confidence\n";
+        discoveredEmails.forEach(r => {
+          csvContent += `"${r.email}","${r.type}","${r.source}","${r.dns}","${r.smtp}","${r.gravatar}",${r.confidence}\n`;
+        });
+        const encodedUri = encodeURI(csvContent);
+        const dlAnchorElem = document.createElement('a');
+        dlAnchorElem.setAttribute("href", encodedUri);
+        dlAnchorElem.setAttribute("download", `hr_osint_results.csv`);
+        dlAnchorElem.click();
+      }
+    }
+
+    // Clipboard helper
+    function copyToClipboard(text) {
+      navigator.clipboard.writeText(text).then(() => {
+        alert(`Copied: ${text}`);
+      }).catch(err => {
+        console.error('Could not copy text: ', err);
+      });
+    }
+
+    // Sandbox Custom Tester
+    async function runSandboxTest() {
+      const first = document.getElementById('sb-first').value.trim();
+      const last = document.getElementById('sb-last').value.trim();
+      const domain = document.getElementById('sb-domain').value.trim();
+
+      if (!first || !last || !domain) {
+        alert("Please fill in First Name, Last Name, and Domain.");
+        return;
+      }
+
+      const btn = document.getElementById('btn-sandbox-test');
+      btn.disabled = true;
+      btn.innerText = "🔍 Verifying Permutations...";
+
+      const resultsCard = document.getElementById('sandbox-results-card');
+      const tbody = document.getElementById('sandbox-tbody');
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 20px;">Generating conventions and probing MX/SMTP and Gravatar endpoints...</td></tr>';
+      resultsCard.style.display = 'block';
+
+      try {
+        const response = await fetch('/api/permute', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ first_name: first, last_name: last, domain: domain })
+        });
+        
+        const data = await response.json();
+        tbody.innerHTML = '';
+        
+        if (data.error) {
+          tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--danger);">${data.error}</td></tr>`;
+          return;
+        }
+
+        if (data.results.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="5" style="text-align: center;">No permutations generated.</td></tr>';
+          return;
+        }
+
+        // Render Sandbox rows
+        data.results.forEach(r => {
+          const tr = document.createElement('tr');
+          
+          const tdEmail = document.createElement('td');
+          tdEmail.className = 'email-cell';
+          tdEmail.innerText = r.email;
+          tr.appendChild(tdEmail);
+
+          const tdSmtp = document.createElement('td');
+          let smtpClass = 'status-unknown';
+          if (r.smtp === 'Valid') smtpClass = 'status-valid';
+          else if (r.smtp === 'Catch-all Detected') smtpClass = 'status-catch';
+          else if (r.smtp === 'Invalid') smtpClass = 'status-invalid';
+          tdSmtp.innerHTML = `<span class="badge ${smtpClass}">${r.smtp}</span>`;
+          tr.appendChild(tdSmtp);
+
+          const tdGrav = document.createElement('td');
+          let gravClass = 'status-unknown';
+          if (r.gravatar === 'Found') gravClass = 'status-valid';
+          tdGrav.innerHTML = `<span class="badge ${gravClass}">${r.gravatar}</span>`;
+          tr.appendChild(tdGrav);
+
+          const tdConf = document.createElement('td');
+          let confClass = 'conf-low';
+          if (r.confidence >= 90) confClass = 'conf-high';
+          else if (r.confidence >= 50) confClass = 'conf-med';
+
+          tdConf.innerHTML = `
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <div class="confidence-bar-container">
+                <div class="confidence-bar ${confClass}" style="width: ${r.confidence}%"></div>
+              </div>
+              <span style="font-size: 11px; font-weight: 600;">${r.confidence}%</span>
+            </div>
+          `;
+          tr.appendChild(tdConf);
+
+          const tdAction = document.createElement('td');
+          tdAction.innerHTML = `<button class="action-icon" onclick="copyToClipboard('${r.email}')">📋 Copy</button>`;
+          tr.appendChild(tdAction);
+
+          tbody.appendChild(tr);
+        });
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--danger);">Error testing: ${err.message}</td></tr>`;
+      } finally {
+        btn.disabled = false;
+        btn.innerText = "Verify Permutations";
+      }
+    }
+  </script>
+
+</body>
+</html>
